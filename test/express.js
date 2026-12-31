@@ -178,6 +178,51 @@ describe('express', () => {
     });
   });
 
+  describe('req.ip', () => {
+    const event = {
+      httpMethod: 'GET',
+      headers: {
+        'x-forwarded-for': '203.0.113.7, 10.0.0.1'
+      },
+      requestContext: {
+        identity: {
+          sourceIp: '10.0.0.2'
+        }
+      }
+    };
+
+    beforeEach(() => {
+      app.use((req, res) => {
+        res.status(200).send(req.ip);
+      });
+    });
+
+    it('is the source ip by default', () => {
+      return request(app, event)
+        .then(response => {
+          expect(response.body).to.equal('10.0.0.2');
+        });
+    });
+
+    it('respects the trust proxy setting', () => {
+      app.set('trust proxy', 1);
+
+      return request(app, event)
+        .then(response => {
+          expect(response.body).to.equal('10.0.0.1');
+        });
+    });
+
+    it('can be set by a request transform', () => {
+      app.set('trust proxy', 1);
+
+      return request(app, event, { request: { ip: '1.3.3.7' } })
+        .then(response => {
+          expect(response.body).to.equal('1.3.3.7');
+        });
+    });
+  });
+
   it('destroy weird', () => {
     app.use((req, res) => {
       // this was causing a .destroy is not a function error
