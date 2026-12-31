@@ -150,6 +150,18 @@ describe('spec', () => {
     expect(called.requestContext).to.equal(requestContext);
   });
 
+  it('should set the source ip on the request', async () => {
+    let ip;
+
+    const handler = serverless((req, res) => {
+      ip = req.ip;
+      res.end('');
+    });
+
+    await handler({ requestContext: { identity: { sourceIp: '1.3.3.7' } } }, {});
+    expect(ip).to.equal('1.3.3.7');
+  });
+
   it('should support transforming the request', async () => {
     let request;
     const event = {}
